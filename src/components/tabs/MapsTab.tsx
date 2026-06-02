@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useState } from 'react';
 import { Loader2, LayoutDashboard, Sliders, Search, RefreshCw } from 'lucide-react';
 import { buildMapList, thumbnailUrl } from '../../lib/map';
+import type { MapTagFilter } from '../../types/maps';
 import { useRconContext } from '../../context/RconContext';
 import { useStatusContext } from '../../context/StatusContext';
 import { useMapsContext } from '../../context/MapsContext';
@@ -18,22 +20,21 @@ export default function MapsTab() {
   const {
     workshopMaps,
     rawWorkshopOutput,
-    showRawWorkshop,
-    setShowRawWorkshop,
     isFetchingMaps,
-    mapSortOrder,
-    setMapSortOrder,
-    mapSearch,
-    setMapSearch,
-    mapTagFilter,
-    setMapTagFilter,
-    mapViewMode,
-    setMapViewMode,
     availableThumbnails,
     defaultMapOptions,
     syncMaps,
   } = useMapsContext();
   const { confirmAction } = useConfirmModal();
+
+  // View state for the Maps tab: search/filter/sort/view-mode and the raw-output
+  // toggle. Local to the tab (the map data lives in MapsContext), so these reset
+  // when the tab unmounts on navigation — intentional, filters are per-visit UI.
+  const [mapSortOrder, setMapSortOrder] = useState<'name' | 'source'>('name');
+  const [mapSearch, setMapSearch] = useState('');
+  const [mapTagFilter, setMapTagFilter] = useState<MapTagFilter>('all');
+  const [mapViewMode, setMapViewMode] = useState<'list' | 'grid'>('grid');
+  const [showRawWorkshop, setShowRawWorkshop] = useState(false);
 
   // The map lists are seeded on connect by MapsProvider and persist across tab
   // switches, so there's no fetch on mount here — the manual refresh button

@@ -10,34 +10,28 @@ import { useCvarsContext } from '../../context/CvarsContext';
 
 export default function ActionsTab() {
   const { executeAction, executeCommand } = useRconContext();
-  const { isLoadingCvars, cvars, fetchCvars } = useCvarsContext();
+  const { isLoadingCvars, cvars, fetchCvars, updateCvar } = useCvarsContext();
 
-  // Server Actions form state (bots, teams, rules, broadcast). The toggles seed
-  // themselves from the server's cvars whenever they change, so the UI reflects
-  // the live values. The actual RCON calls are issued via executeAction/executeCommand.
+  // Toggles that commit immediately are derived straight from the shared cvars —
+  // updateCvar patches that array optimistically, so the UI reflects the change
+  // at once without a separate copy of state to keep in sync.
+  const friendlyFireValue = cvars.find((c) => c.name === 'mp_friendlyfire')?.value;
+  const friendlyFire = friendlyFireValue === '1' || friendlyFireValue?.toLowerCase() === 'true';
+  const botQuotaMode = cvars.find((c) => c.name === 'bot_quota_mode')?.value ?? 'normal';
+
+  // Bot Quota is a slider draft: it must drag freely without committing, then
+  // commit on "Set Quota", so it stays local and seeds from the server cvar.
   const [botQuota, setBotQuota] = useState(10);
-  const [botQuotaMode, setBotQuotaMode] = useState('normal');
   const [restartSec, setRestartSec] = useState(1);
   const [ctName, setCtName] = useState('');
   const [tName, setTName] = useState('');
   const [broadcastMsg, setBroadcastMsg] = useState('');
-  const [friendlyFire, setFriendlyFire] = useState(false);
 
   useEffect(() => {
-    cvars.forEach((c) => {
-      if (c.name === 'mp_friendlyfire') {
-        setFriendlyFire(c.value === '1' || c.value.toLowerCase() === 'true');
-      }
-      if (c.name === 'bot_quota') {
-        const botQuotaValue = parseInt(c.value);
-        if (!isNaN(botQuotaValue)) {
-          setBotQuota(botQuotaValue);
-        }
-      }
-      if (c.name === 'bot_quota_mode') {
-        setBotQuotaMode(c.value);
-      }
-    });
+    const quota = parseInt(cvars.find((c) => c.name === 'bot_quota')?.value ?? '');
+    if (!isNaN(quota)) {
+      setBotQuota(quota);
+    }
   }, [cvars]);
 
   return (
@@ -72,11 +66,7 @@ export default function ActionsTab() {
                   <p className="text-[10px] text-cs-muted">Allow teammates to damage each other</p>
                 </div>
                 <button
-                  onClick={() => {
-                    const next = !friendlyFire;
-                    setFriendlyFire(next);
-                    executeAction('cvar', next ? '1' : '0', 'mp_friendlyfire');
-                  }}
+                  onClick={() => updateCvar('mp_friendlyfire', friendlyFire ? '0' : '1')}
                   className={`w-12 h-6 rounded-full p-1 transition-colors ${friendlyFire ? 'bg-cs-green' : 'bg-cs-bg-main'}`}
                 >
                   <div
@@ -193,7 +183,7 @@ export default function ActionsTab() {
                 />
                 <div className="flex gap-2">
                   <button
-                    onClick={() => executeAction('cvar', botQuota.toString(), 'bot_quota')}
+                    onClick={() => updateCvar('bot_quota', botQuota.toString())}
                     className="flex-1 bg-cs-bg-main border border-cs-border hover:bg-white/5 p-2 rounded text-[10px] font-bold uppercase"
                   >
                     Set Quota
@@ -217,10 +207,7 @@ export default function ActionsTab() {
                   <select
                     id="bot-quota-mode"
                     value={botQuotaMode}
-                    onChange={(e) => {
-                      setBotQuotaMode(e.target.value);
-                      executeCommand(`bot_quota_mode ${e.target.value}`);
-                    }}
+                    onChange={(e) => updateCvar('bot_quota_mode', e.target.value)}
                     className="w-full appearance-none bg-cs-bg-main border border-cs-border rounded pl-3 pr-9 py-2 text-[11px] font-bold uppercase tracking-wide text-cs-text focus:outline-none focus:border-cs-yellow cursor-pointer"
                   >
                     <option value="normal">Normal</option>

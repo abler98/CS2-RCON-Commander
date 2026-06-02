@@ -5,7 +5,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { ServerDetails } from '../types/server';
-import type { MapTagFilter } from '../types/maps';
 import { MAP_LIST } from '../constants/maps';
 import { sanitizeConfig } from '../lib/config';
 import { formatMapLabel, isValidServerMap } from '../lib/map';
@@ -16,21 +15,17 @@ interface UseMapsParams {
   addLog: (type: 'command' | 'response' | 'error', content: string) => void;
 }
 
-// The maps data layer behind MapsContext: the installed/workshop map lists, the
-// list/search/filter view state, and the available-thumbnail set. Wrapped by
-// MapsProvider (not tab-local) because the data outlives the Maps tab — Header
-// reads workshopMaps for the current-map label and the provider seeds the lists
-// on connect — and the provider exposes this return via useMapsContext().
+// The maps data layer behind MapsContext: the installed/workshop map lists and
+// the available-thumbnail set. Wrapped by MapsProvider (not tab-local) because
+// the data outlives the Maps tab — Header reads workshopMaps for the current-map
+// label and the provider seeds the lists on connect — and the provider exposes
+// this return via useMapsContext(). The list/search/filter view state lives in
+// MapsTab, since only that tab consumes it.
 export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
   const [workshopMaps, setWorkshopMaps] = useState<any[]>([]);
   const [serverMaps, setServerMaps] = useState<any[]>([]);
   const [rawWorkshopOutput, setRawWorkshopOutput] = useState<string>('');
-  const [showRawWorkshop, setShowRawWorkshop] = useState(false);
   const [isFetchingMaps, setIsFetchingMaps] = useState(false);
-  const [mapSortOrder, setMapSortOrder] = useState<'name' | 'source'>('name');
-  const [mapSearch, setMapSearch] = useState('');
-  const [mapTagFilter, setMapTagFilter] = useState<MapTagFilter>('all');
-  const [mapViewMode, setMapViewMode] = useState<'list' | 'grid'>('grid');
   const [availableThumbnails, setAvailableThumbnails] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -148,17 +143,7 @@ export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
     workshopMaps,
     serverMaps,
     rawWorkshopOutput,
-    showRawWorkshop,
-    setShowRawWorkshop,
     isFetchingMaps,
-    mapSortOrder,
-    setMapSortOrder,
-    mapSearch,
-    setMapSearch,
-    mapTagFilter,
-    setMapTagFilter,
-    mapViewMode,
-    setMapViewMode,
     availableThumbnails,
     defaultMapOptions,
     fetchWorkshopMaps,
