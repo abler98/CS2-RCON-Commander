@@ -16,7 +16,8 @@ const MapsContext = createContext<MapsContextValue | null>(null);
 // outlives the Maps tab — Header reads workshopMaps for the current-map label and
 // the lists persist across tab switches.
 export function MapsProvider({ children }: { children: ReactNode }) {
-  const { isConnected, config, addLog } = useRconContext();
+  const { connectionStatus, config, addLog } = useRconContext();
+  const isConnected = connectionStatus === 'connected';
   const maps = useMaps({ isConnected, config, addLog });
   // Depend on the memoized syncMaps directly, not the (unmemoized) maps object.
   const { syncMaps } = maps;

@@ -5,8 +5,9 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { ServerDetails } from '../types/server';
+import type { RawMap } from '../types/maps';
 import { MAP_LIST } from '../constants/maps';
-import { sanitizeConfig } from '../lib/config';
+import { rconRequest, errorMessage } from '../lib/api';
 import { formatMapLabel, isValidServerMap } from '../lib/map';
 
 interface UseMapsParams {
@@ -22,8 +23,8 @@ interface UseMapsParams {
 // this return via useMapsContext(). The list/search/filter view state lives in
 // MapsTab, since only that tab consumes it.
 export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
-  const [workshopMaps, setWorkshopMaps] = useState<any[]>([]);
-  const [serverMaps, setServerMaps] = useState<any[]>([]);
+  const [workshopMaps, setWorkshopMaps] = useState<RawMap[]>([]);
+  const [serverMaps, setServerMaps] = useState<RawMap[]>([]);
   const [rawWorkshopOutput, setRawWorkshopOutput] = useState<string>('');
   const [isFetchingMaps, setIsFetchingMaps] = useState(false);
   const [availableThumbnails, setAvailableThumbnails] = useState<Set<string>>(new Set());
@@ -54,29 +55,17 @@ export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
     if (!isConnected) {
       return;
     }
-    const sanitized = sanitizeConfig(config);
     try {
-      const res = await fetch(`${window.location.origin}/api/rcon/workshop-maps`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...sanitized,
-          password: btoa(unescape(encodeURIComponent(config.password))),
-        }),
-      });
-      const data = await res.json();
+      const data = await rconRequest('/api/rcon/workshop-maps', config);
       if (data.success) {
         setWorkshopMaps(data.maps);
         setRawWorkshopOutput(data.raw || '');
         addLog('response', `Workshop maps loaded (${data.maps.length || 0} entries)`);
-        console.debug('Workshop maps response:', data.raw || data.maps);
       } else {
         addLog('error', `Workshop maps failed: ${data.error || 'Unknown error'}`);
-        console.error('Failed to fetch workshop maps:', data.error);
       }
-    } catch (err: any) {
-      addLog('error', `Workshop maps fetch error: ${err.message}`);
-      console.error('Failed to fetch workshop maps', err);
+    } catch (err) {
+      addLog('error', `Workshop maps fetch error: ${errorMessage(err)}`);
     }
   }, [isConnected, config, addLog]);
 
@@ -84,31 +73,19 @@ export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
     if (!isConnected) {
       return;
     }
-    const sanitized = sanitizeConfig(config);
     try {
-      const res = await fetch(`${window.location.origin}/api/rcon/installed-maps`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...sanitized,
-          password: btoa(unescape(encodeURIComponent(config.password))),
-        }),
-      });
-      const data = await res.json();
+      const data = await rconRequest('/api/rcon/installed-maps', config);
       if (data.success) {
         setServerMaps(data.maps);
         addLog('response', `Installed maps loaded (${data.maps.length || 0} entries)`);
         if (!data.maps || data.maps.length === 0) {
           addLog('error', 'No installed maps were returned by the server');
         }
-        console.debug('Installed maps response:', data);
       } else {
         addLog('error', `Installed maps failed: ${data.error || 'Unknown error'}`);
-        console.error('Failed to fetch installed maps:', data.error);
       }
-    } catch (err: any) {
-      addLog('error', `Installed maps fetch error: ${err.message}`);
-      console.error('Failed to fetch installed maps', err);
+    } catch (err) {
+      addLog('error', `Installed maps fetch error: ${errorMessage(err)}`);
     }
   }, [isConnected, config, addLog]);
 
@@ -124,7 +101,7 @@ export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
     }
   }, [isConnected, fetchInstalledMaps, fetchWorkshopMaps]);
 
-  const defaultMapOptions = useMemo(
+  const defaultMapOptions = useMemo<RawMap[]>(
     () =>
       serverMaps.length > 0
         ? serverMaps
@@ -137,20 +114,23 @@ export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
                     wm.name?.toLowerCase() === (m.id || m.name)?.toLowerCase(),
                 ),
             )
-            .map((m) => ({ ...m, type: 'default' as const, name: formatMapLabel(m.name || m.id) }))
+            .map((m) => ({
+              ...m,
+              type: 'default' as const,
+              name: formatMapLabel(m.name || m.id || ''),
+            }))
         : MAP_LIST.map((m) => ({ ...m, type: 'default' as const })),
     [serverMaps, workshopMaps],
   );
 
+  // serverMaps / fetchWorkshopMaps / fetchInstalledMaps stay internal — consumers
+  // only need the merged lists and the on-demand resync.
   return {
     workshopMaps,
-    serverMaps,
     rawWorkshopOutput,
     isFetchingMaps,
     availableThumbnails,
     defaultMapOptions,
-    fetchWorkshopMaps,
-    fetchInstalledMaps,
     syncMaps,
   };
 }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { MapTag } from '../types/maps';
+import type { MapTag, MapEntry, RawMap } from '../types/maps';
 
 export const getMapMetadata = (id: string) => {
   const lowId = id.toLowerCase();
@@ -54,7 +54,7 @@ export const formatMapLabel = (rawName: string) => {
     .join(' ');
 };
 
-export const isValidServerMap = (map: any) => {
+export const isValidServerMap = (map: RawMap) => {
   const id = String(map.id || map.name || '').toLowerCase();
   return (
     /^[a-z0-9_-]+$/.test(id) &&
@@ -70,32 +70,30 @@ export const thumbnailUrl = (rawId: string) =>
 // Merge the default + workshop map sources, tag each via getMapMetadata, then
 // filter by search/tag and sort by name (or grouped by source). Pure.
 export const buildMapList = (opts: {
-  defaultMapOptions: any[];
-  workshopMaps: any[];
+  defaultMapOptions: RawMap[];
+  workshopMaps: RawMap[];
   mapSearch: string;
   mapTagFilter: string;
   mapSortOrder: string;
-}) => {
+}): MapEntry[] => {
   const { defaultMapOptions, workshopMaps, mapSearch, mapTagFilter, mapSortOrder } = opts;
 
-  const allMaps = [
-    ...defaultMapOptions.map((m) => {
-      const meta = getMapMetadata(m.id || m.name);
-      return { ...m, ...meta, rawName: m.id || m.name, type: 'default' as const };
-    }),
-    ...workshopMaps.map((m) => {
-      const meta = getMapMetadata(m.name);
-      return {
-        ...m,
-        ...meta,
-        rawName: m.name.toLowerCase(),
-        id: m.id.toLowerCase(),
-        type: 'workshop' as const,
-      };
-    }),
-  ];
+  const defaults: MapEntry[] = defaultMapOptions.map((m) => {
+    const raw = m.id || m.name || '';
+    return { ...getMapMetadata(raw), id: m.id || m.name || '', rawName: raw, type: 'default' };
+  });
 
-  return allMaps
+  const workshop: MapEntry[] = workshopMaps.map((m) => {
+    const raw = m.name || m.id || '';
+    return {
+      ...getMapMetadata(raw),
+      id: (m.id || m.name || '').toLowerCase(),
+      rawName: raw.toLowerCase(),
+      type: 'workshop',
+    };
+  });
+
+  return [...defaults, ...workshop]
     .filter((map) => {
       const matchesSearch =
         map.name.toLowerCase().includes(mapSearch.toLowerCase()) ||
@@ -103,7 +101,7 @@ export const buildMapList = (opts: {
       const matchesTag = mapTagFilter === 'all' || map.tag === mapTagFilter;
       return matchesSearch && matchesTag;
     })
-    .sort((a: any, b: any) => {
+    .sort((a, b) => {
       if (mapSortOrder === 'source') {
         if (a.type !== b.type) return a.type === 'default' ? -1 : 1;
       }

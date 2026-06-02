@@ -6,11 +6,11 @@
 import { Users } from 'lucide-react';
 import { useRconContext } from '../../context/RconContext';
 import { useStatusContext } from '../../context/StatusContext';
-import type { Player } from '../../types/server';
 
 export default function PlayersTab() {
   const { executeAction } = useRconContext();
   const { serverInfo } = useStatusContext();
+  const players = serverInfo?.playerList ?? [];
 
   return (
     <>
@@ -22,7 +22,7 @@ export default function PlayersTab() {
       </div>
 
       <div className="flex-1 bg-cs-bg-panel border border-cs-border rounded-lg overflow-hidden flex flex-col">
-        {serverInfo?.playerList?.length > 0 ? (
+        {players.length > 0 ? (
           <div className="overflow-y-auto flex-1 custom-scrollbar">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -48,7 +48,7 @@ export default function PlayersTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-cs-border">
-                {serverInfo.playerList.map((player: Player) => (
+                {players.map((player) => (
                   <tr key={player.userId} className="hover:bg-white/5 transition-colors group">
                     <td className="px-6 py-4 font-mono text-xs text-cs-muted">{player.userId}</td>
                     <td className="px-6 py-4">

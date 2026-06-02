@@ -15,8 +15,9 @@ import { useTheme } from '../context/ThemeContext';
 import { useConfirmModal } from '../context/ConfirmModalContext';
 
 export default function Header() {
-  const { config, isConnected, isConnecting, setShowConfig, executeCommand, resetConfig } =
-    useRconContext();
+  const { config, connectionStatus, setShowConfig, executeCommand, resetConfig } = useRconContext();
+  const isConnected = connectionStatus === 'connected';
+  const isConnecting = connectionStatus === 'connecting';
   const { serverInfo, isFetchingStatus } = useStatusContext();
   const { workshopMaps } = useMapsContext();
   const { theme, setTheme } = useTheme();

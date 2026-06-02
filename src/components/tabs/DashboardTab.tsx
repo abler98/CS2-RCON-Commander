@@ -9,7 +9,8 @@ import { useRconContext } from '../../context/RconContext';
 import { useStatusContext } from '../../context/StatusContext';
 
 export default function DashboardTab() {
-  const { config, isConnected } = useRconContext();
+  const { config, connectionStatus } = useRconContext();
+  const isConnected = connectionStatus === 'connected';
   const { serverInfo, fetchStatus } = useStatusContext();
 
   return (

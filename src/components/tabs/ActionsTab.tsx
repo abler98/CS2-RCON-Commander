@@ -10,7 +10,7 @@ import { useCvarsContext } from '../../context/CvarsContext';
 
 export default function ActionsTab() {
   const { executeAction, executeCommand } = useRconContext();
-  const { isLoadingCvars, cvars, fetchCvars, updateCvar } = useCvarsContext();
+  const { isFetchingCvars, cvars, fetchCvars, updateCvar } = useCvarsContext();
 
   // Toggles that commit immediately are derived straight from the shared cvars —
   // updateCvar patches that array optimistically, so the UI reflects the change
@@ -44,7 +44,7 @@ export default function ActionsTab() {
             className="p-2.5 bg-cs-bg-panel border border-cs-border hover:bg-cs-border/50 rounded transition-colors"
             title="Force Fetch All"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoadingCvars ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isFetchingCvars ? 'animate-spin' : ''}`} />
           </button>
           <div className="px-3 py-1 bg-cs-yellow/10 border border-cs-yellow/20 rounded-full text-cs-yellow text-[10px] font-bold tracking-widest flex items-center">
             Live Session Management

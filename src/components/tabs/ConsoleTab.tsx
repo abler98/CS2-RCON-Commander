@@ -9,7 +9,8 @@ import { useRconContext } from '../../context/RconContext';
 import { COMMON_COMMANDS } from '../../constants/commands';
 
 export default function ConsoleTab() {
-  const { isConnected, consoleHistory, isExecuting, executeCommand } = useRconContext();
+  const { connectionStatus, consoleHistory, isExecuting, executeCommand } = useRconContext();
+  const isConnected = connectionStatus === 'connected';
 
   // The Console tab's input lifecycle: the command field, the up-arrow recall
   // history (persisted), the autocomplete dropdown, and the auto-scroll /

@@ -11,15 +11,16 @@ export default function ConnectionModal() {
   const {
     config,
     setConfig,
-    isConnected,
-    isConnecting,
-    setIsConnecting,
+    connectionStatus,
     connectionError,
     setShowConfig,
-    setConfigEdited,
+    markConfigEdited,
+    cancelConnecting,
     testConnection,
     resetConfig,
   } = useRconContext();
+  const isConnected = connectionStatus === 'connected';
+  const isConnecting = connectionStatus === 'connecting';
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -82,7 +83,7 @@ export default function ConnectionModal() {
               placeholder="E.G. 127.0.0.1"
               value={config.host}
               onChange={(e) => {
-                setConfigEdited(true);
+                markConfigEdited();
                 setConfig({ ...config, host: e.target.value });
               }}
               className="w-full bg-cs-bg-console border border-cs-border rounded-md py-3 px-4 outline-none focus:border-cs-yellow/50 transition-all font-mono text-sm"
@@ -98,7 +99,7 @@ export default function ConnectionModal() {
               placeholder="27015"
               value={config.port}
               onChange={(e) => {
-                setConfigEdited(true);
+                markConfigEdited();
                 setConfig({ ...config, port: e.target.value });
               }}
               className="w-full bg-cs-bg-console border border-cs-border rounded-md py-3 px-4 outline-none focus:border-cs-yellow/50 transition-all font-mono text-sm"
@@ -114,7 +115,7 @@ export default function ConnectionModal() {
               placeholder="••••••••"
               value={config.password}
               onChange={(e) => {
-                setConfigEdited(true);
+                markConfigEdited();
                 setConfig({ ...config, password: e.target.value });
               }}
               className="w-full bg-cs-bg-console border border-cs-border rounded-md py-3 px-4 outline-none focus:border-cs-yellow/50 transition-all font-mono text-sm"
@@ -153,7 +154,7 @@ export default function ConnectionModal() {
           {isConnecting && (
             <p className="text-center mt-4">
               <button
-                onClick={() => setIsConnecting(false)}
+                onClick={cancelConnecting}
                 className="text-[10px] text-cs-muted hover:text-white uppercase font-bold tracking-widest"
               >
                 Cancel Attempt

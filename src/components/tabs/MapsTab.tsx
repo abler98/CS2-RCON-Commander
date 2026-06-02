@@ -6,7 +6,7 @@
 import { useState, useMemo } from 'react';
 import { Loader2, LayoutDashboard, Sliders, Search, RefreshCw } from 'lucide-react';
 import { buildMapList, thumbnailUrl } from '../../lib/map';
-import type { MapTagFilter } from '../../types/maps';
+import type { MapEntry, MapTagFilter } from '../../types/maps';
 import { useRconContext } from '../../context/RconContext';
 import { useStatusContext } from '../../context/StatusContext';
 import { useMapsContext } from '../../context/MapsContext';
@@ -55,7 +55,7 @@ export default function MapsTab() {
   // Confirm + apply a map change. The only difference between grid and list is
   // whether the confirmation warns about lost progress.
   const handleMapChange = (
-    map: any,
+    map: MapEntry,
     hasThumb: boolean,
     thumbUrl: string,
     withProgressWarning: boolean,
@@ -77,10 +77,10 @@ export default function MapsTab() {
   };
 
   // Per-map display values shared by both views.
-  const mapDisplay = (map: any) => {
+  const mapDisplay = (map: MapEntry) => {
     const isCurrent =
-      serverInfo?.map?.toLowerCase() === map.rawName?.toLowerCase() ||
-      serverInfo?.map?.toLowerCase() === map.id?.toLowerCase();
+      serverInfo?.map?.toLowerCase() === map.rawName.toLowerCase() ||
+      serverInfo?.map?.toLowerCase() === map.id.toLowerCase();
     const rawId = (map.rawName || map.id).toLowerCase();
     const hasThumb = availableThumbnails.has(rawId);
     const thumbUrl = thumbnailUrl(rawId);
@@ -170,7 +170,7 @@ export default function MapsTab() {
           </div>
         ) : mapViewMode === 'grid' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-8">
-            {filtered.map((map: any) => {
+            {filtered.map((map) => {
               const { isCurrent, hasThumb, thumbUrl } = mapDisplay(map);
               return (
                 <MapGridCard
@@ -186,7 +186,7 @@ export default function MapsTab() {
           </div>
         ) : (
           <div className="space-y-2 pb-8">
-            {filtered.map((map: any) => {
+            {filtered.map((map) => {
               const { isCurrent, hasThumb, thumbUrl } = mapDisplay(map);
               return (
                 <MapListRow

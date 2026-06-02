@@ -4,13 +4,15 @@
  */
 
 import { ChevronRight } from 'lucide-react';
+import type { MapEntry } from '../../types/maps';
+import MapBadges from './MapBadges';
 
 export default function MapListRow({
   map,
   isCurrent,
   onSelect,
 }: {
-  map: any;
+  map: MapEntry;
   isCurrent: boolean;
   onSelect: () => void;
 }) {
@@ -26,26 +28,7 @@ export default function MapListRow({
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="text-sm font-bold text-cs-yellow leading-tight">{map.name}</h3>
-            <div className="flex gap-1">
-              <span
-                className={`text-[8px] font-bold px-1.5 py-0.5 rounded tracking-widest uppercase ${map.type === 'workshop' ? 'bg-cs-blue/20 text-cs-blue border border-cs-blue/30' : 'bg-cs-muted/10 text-cs-muted border border-cs-border'}`}
-              >
-                {map.type === 'workshop' ? 'Workshop' : 'Default'}
-              </span>
-              {map.tag && (
-                <span
-                  className={`text-[8px] font-bold px-1.5 py-0.5 rounded tracking-widest uppercase ${
-                    map.tag === 'Defusal'
-                      ? 'bg-cs-red/20 text-cs-red border border-cs-red/30'
-                      : map.tag === 'Hostage Rescue'
-                        ? 'bg-cs-green/20 text-cs-green border border-cs-green/30'
-                        : 'bg-cs-purple/20 text-cs-purple border border-cs-purple/30'
-                  }`}
-                >
-                  {map.tag}
-                </span>
-              )}
-            </div>
+            <MapBadges map={map} variant="list" />
           </div>
           <p className="text-[10px] font-mono text-cs-muted">
             {(map.rawName || map.id).toLowerCase().replace(/cs2/g, 'CS2').replace(/cs/g, 'CS')}

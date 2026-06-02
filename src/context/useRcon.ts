@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import type { ServerDetails } from '../types/server';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import type { ServerDetails, ConnectionStatus } from '../types/server';
 import type { ConsoleEntry } from '../types/console';
+import { rconRequest, errorMessage } from '../lib/api';
 import { sanitizeConfig } from '../lib/config';
 
 export function useRcon() {
@@ -14,14 +15,19 @@ export function useRcon() {
     return saved ? JSON.parse(saved) : { host: '', port: '27015', password: '' };
   });
 
-  const [isConnected, setIsConnected] = useState(false);
-  const [isConnecting, setIsConnecting] = useState(false);
+  // Single source of truth for the connection lifecycle; `connectionError` only
+  // carries meaning while status is 'error'.
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('idle');
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [consoleHistory, setConsoleHistory] = useState<ConsoleEntry[]>([]);
   const [isExecuting, setIsExecuting] = useState(false);
   const [showConfig, setShowConfig] = useState(!config.host);
-  const [configEdited, setConfigEdited] = useState(false);
-  const [hasAutoConnectAttempted, setHasAutoConnectAttempted] = useState(false);
+
+  // Write-once latches that gate the one-shot auto-connect. They never need to
+  // trigger a render, so they're refs: the auto-connect effect re-runs on config
+  // changes and reads their current values.
+  const hasAutoConnectAttemptedRef = useRef(false);
+  const configEditedRef = useRef(false);
 
   // Live server log identity from the connection handshake — set in
   // testConnection, cleared in resetConfig. Exposed to the Logs tab, which feeds
@@ -62,23 +68,11 @@ export function useRcon() {
   // Only ever wired to event handlers (Actions/Maps/GameModes/Players tabs) —
   // never an effect dep or a memoized child's prop — so it's a plain function.
   const executeAction = async (action: string, value: string = '', target: string = '') => {
-    if (!isConnected) {
+    if (connectionStatus !== 'connected') {
       return false;
     }
-    const sanitized = sanitizeConfig(config);
     try {
-      const res = await fetch(`${window.location.origin}/api/rcon/action`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...sanitized,
-          password: btoa(unescape(encodeURIComponent(config.password))),
-          action,
-          value,
-          target,
-        }),
-      });
-      const data = await res.json();
+      const data = await rconRequest('/api/rcon/action', config, { action, value, target });
       if (data.success) {
         addLog('command', `Server: ${action} ${target} ${value}`);
         if (data.response) {
@@ -89,8 +83,8 @@ export function useRcon() {
         addLog('error', `Rejected: ${data.error}`);
         return false;
       }
-    } catch (err: any) {
-      addLog('error', `Link Fault: ${err.message}`);
+    } catch (err) {
+      addLog('error', `Link Fault: ${errorMessage(err)}`);
       return false;
     }
   };
@@ -99,7 +93,7 @@ export function useRcon() {
     if (!config.host) {
       return;
     }
-    setIsConnecting(true);
+    setConnectionStatus('connecting');
     setConnectionError(null);
     const sanitized = sanitizeConfig(config);
 
@@ -109,37 +103,29 @@ export function useRcon() {
       setConnectionError(
         'Detected Private LAN IP. The cloud-based preview cannot connect to local network addresses. Please run this app locally via Docker.',
       );
-      setIsConnecting(false);
+      setConnectionStatus('error');
       return;
     }
 
     try {
-      const res = await fetch(`${window.location.origin}/api/rcon/test`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...sanitized,
-          password: btoa(unescape(encodeURIComponent(config.password))),
-        }),
-      });
-      const data = await res.json();
+      const data = await rconRequest('/api/rcon/test', config);
       if (data.success) {
-        setIsConnected(true);
+        setConnectionStatus('connected');
         setShowConfig(false);
         setLogSignature(data.signature ?? null);
         setLogServerAddr(data.serverAddr ?? `${sanitized.host}:${sanitized.port}`);
         addLog('response', 'Successfully established connection to server ' + sanitized.host);
       } else {
         setConnectionError(data.error || 'Authentication rejected by server.');
+        setConnectionStatus('error');
         addLog('error', 'Authentication failed: ' + data.error);
       }
-    } catch (err: any) {
+    } catch (err) {
       setConnectionError(
         'Network failure: Unable to reach the backend gateway. Check your internet connection.',
       );
-      addLog('error', 'Network failure: ' + err.message);
-    } finally {
-      setIsConnecting(false);
+      setConnectionStatus('error');
+      addLog('error', 'Network failure: ' + errorMessage(err));
     }
   }, [config, addLog]);
 
@@ -156,50 +142,27 @@ export function useRcon() {
     addLog('command', cmd);
 
     setIsExecuting(true);
-    const sanitized = sanitizeConfig(config);
     try {
-      const res = await fetch(`${window.location.origin}/api/rcon/command`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...sanitized,
-          password: btoa(unescape(encodeURIComponent(config.password))),
-          command: cmd,
-        }),
-      });
-      const data = await res.json();
+      const data = await rconRequest('/api/rcon/command', config, { command: cmd });
       if (data.success) {
         addLog('response', data.response);
       } else {
         addLog('error', data.error);
       }
-    } catch (err: any) {
-      addLog('error', 'Console error: ' + err.message);
+    } catch (err) {
+      addLog('error', 'Console error: ' + errorMessage(err));
     } finally {
       setIsExecuting(false);
     }
   };
 
   // Run an RCON command WITHOUT writing to the console history. Returns the raw
-  // server response, or '' on failure. Body mirrors executeCommand exactly.
+  // server response, or '' on failure.
   const runSilentCommand = useCallback(
     async (cmd: string): Promise<string> => {
-      const sanitized = sanitizeConfig(config);
       try {
-        const res = await fetch(`${window.location.origin}/api/rcon/command`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...sanitized,
-            password: btoa(unescape(encodeURIComponent(config.password))),
-            command: cmd,
-          }),
-        });
-        const data = await res.json();
-        if (data.success) {
-          return data.response ?? '';
-        }
-        return '';
+        const data = await rconRequest('/api/rcon/command', config, { command: cmd });
+        return data.success ? (data.response ?? '') : '';
       } catch {
         return '';
       }
@@ -211,53 +174,53 @@ export function useRcon() {
   const resetConfig = () => {
     localStorage.removeItem('cs2_rcon_config');
     setConfig({ host: '', port: '27015', password: '' });
-    setIsConnected(false);
+    setConnectionStatus('idle');
     setConnectionError(null);
     setShowConfig(true);
-    setConfigEdited(false);
-    setHasAutoConnectAttempted(false);
+    hasAutoConnectAttemptedRef.current = false;
+    configEditedRef.current = false;
     setLogSignature(null);
     setLogServerAddr(null);
   };
+
+  // Flag a manual config edit so the one-shot auto-connect stands down.
+  const markConfigEdited = useCallback(() => {
+    configEditedRef.current = true;
+  }, []);
+
+  // Abandon an in-flight connection attempt (the "Cancel Attempt" affordance).
+  const cancelConnecting = useCallback(() => {
+    setConnectionStatus((s) => (s === 'connecting' ? 'idle' : s));
+  }, []);
 
   // Auto-connect once on load when a saved/env config is present and the user
   // hasn't edited it. Declared after testConnection so the memoized function can
   // be a proper dependency.
   useEffect(() => {
     if (
-      !isConnected &&
-      !isConnecting &&
-      !hasAutoConnectAttempted &&
-      !configEdited &&
+      connectionStatus === 'idle' &&
+      !hasAutoConnectAttemptedRef.current &&
+      !configEditedRef.current &&
       config.host &&
       config.password
     ) {
-      setHasAutoConnectAttempted(true);
+      hasAutoConnectAttemptedRef.current = true;
       testConnection();
     }
-  }, [
-    isConnected,
-    isConnecting,
-    hasAutoConnectAttempted,
-    configEdited,
-    config.host,
-    config.password,
-    testConnection,
-  ]);
+  }, [connectionStatus, config.host, config.password, testConnection]);
 
   return {
     config,
     setConfig,
-    isConnected,
-    isConnecting,
-    setIsConnecting,
+    connectionStatus,
     connectionError,
     consoleHistory,
     setConsoleHistory,
     isExecuting,
     showConfig,
     setShowConfig,
-    setConfigEdited,
+    markConfigEdited,
+    cancelConnecting,
     logSignature,
     logServerAddr,
     addLog,

@@ -18,18 +18,29 @@ import {
 } from 'lucide-react';
 import SelectMenu from '../../components/SelectMenu';
 import { LOG_LIMIT_OPTIONS } from '../../constants/logs';
+import type { SseStatus } from '../../types/logs';
 import { useRconContext } from '../../context/RconContext';
 import { useLogs } from '../../context/useLogs';
 
+// Visual treatment for each SSE connection state (color, dot, label, pulse).
+const SSE_STATUS: Record<SseStatus, { color: string; dot: string; label: string; pulse: boolean }> =
+  {
+    open: { color: 'text-cs-green', dot: 'bg-cs-green', label: 'Live', pulse: true },
+    connecting: { color: 'text-cs-yellow', dot: 'bg-cs-yellow', label: 'Connecting…', pulse: true },
+    error: { color: 'text-cs-red', dot: 'bg-cs-red', label: 'Reconnecting…', pulse: true },
+    idle: { color: 'text-cs-muted', dot: 'bg-cs-muted', label: 'Idle', pulse: false },
+  };
+
 export default function LogsTab() {
   const {
-    isConnected,
+    connectionStatus,
     isExecuting,
     logSignature,
     logServerAddr,
     executeCommand,
     runSilentCommand,
   } = useRconContext();
+  const isConnected = connectionStatus === 'connected';
   const {
     logs,
     sseStatus,
@@ -64,24 +75,7 @@ export default function LogsTab() {
           <h2 className="text-sm font-bold tracking-wide">Live Server Logs</h2>
           {/* SSE connection status */}
           {(() => {
-            const meta =
-              sseStatus === 'open'
-                ? { color: 'text-cs-green', dot: 'bg-cs-green', label: 'Live', pulse: true }
-                : sseStatus === 'connecting'
-                  ? {
-                      color: 'text-cs-yellow',
-                      dot: 'bg-cs-yellow',
-                      label: 'Connecting…',
-                      pulse: true,
-                    }
-                  : sseStatus === 'error'
-                    ? {
-                        color: 'text-cs-red',
-                        dot: 'bg-cs-red',
-                        label: 'Reconnecting…',
-                        pulse: true,
-                      }
-                    : { color: 'text-cs-muted', dot: 'bg-cs-muted', label: 'Idle', pulse: false };
+            const meta = SSE_STATUS[sseStatus];
             return (
               <span
                 className={`flex items-center gap-1.5 text-[11px] font-bold tracking-widest uppercase ${meta.color}`}

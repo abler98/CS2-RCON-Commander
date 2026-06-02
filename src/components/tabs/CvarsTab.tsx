@@ -15,7 +15,7 @@ import { CVARS_PER_PAGE } from '../../constants/cvars';
 import { useCvarsContext } from '../../context/CvarsContext';
 
 export default function CvarsTab() {
-  const { setShowRawModal, cvars, isLoadingCvars, fetchCvars, updateCvar } = useCvarsContext();
+  const { setShowRawModal, cvars, isFetchingCvars, fetchCvars, updateCvar } = useCvarsContext();
 
   // View state for the CVars tab: the search query, the current page, and the
   // filtered/paginated slices derived from the shared cvars data.
@@ -75,7 +75,7 @@ export default function CvarsTab() {
             className="p-2.5 bg-cs-bg-panel border border-cs-border hover:bg-cs-border/50 rounded transition-colors"
             title="Force Fetch All"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoadingCvars ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isFetchingCvars ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
@@ -100,7 +100,7 @@ export default function CvarsTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-cs-border/30">
-              {isLoadingCvars && (
+              {isFetchingCvars && (
                 <tr>
                   <td
                     colSpan={4}
@@ -110,7 +110,7 @@ export default function CvarsTab() {
                   </td>
                 </tr>
               )}
-              {!isLoadingCvars &&
+              {!isFetchingCvars &&
                 paginatedCvars.map((cvar) => (
                   <tr key={cvar.name} className="hover:bg-white/[0.02] transition-colors group">
                     <td className="px-6 py-4">

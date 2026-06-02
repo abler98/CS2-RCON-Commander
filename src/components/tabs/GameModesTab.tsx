@@ -57,7 +57,7 @@ export default function GameModesTab() {
                     </div>
                   </div>
                   <p className="text-[10px] text-cs-muted mt-0.5">
-                    {(mode as any).desc || 'Standard ruleset'}
+                    {mode.desc || 'Standard ruleset'}
                   </p>
                 </div>
               </div>

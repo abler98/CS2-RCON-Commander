@@ -15,7 +15,8 @@ const CvarsContext = createContext<CvarsContextValue | null>(null);
 // can read config/addLog/executeAction, and mounted above AppLayout so the list
 // outlives the Cvars/Actions tabs and the Raw modal (rendered in AppLayout).
 export function CvarsProvider({ children }: { children: ReactNode }) {
-  const { isConnected, config, addLog, executeAction } = useRconContext();
+  const { connectionStatus, config, addLog, executeAction } = useRconContext();
+  const isConnected = connectionStatus === 'connected';
   const cvarsApi = useCvars({ config, addLog, executeAction });
   // Depend on the memoized fetchCvars directly, not the (unmemoized) api object.
   const { fetchCvars } = cvarsApi;

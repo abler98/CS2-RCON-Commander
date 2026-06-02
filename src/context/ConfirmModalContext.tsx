@@ -14,7 +14,7 @@ interface ConfirmModalContextValue {
     title: string,
     description: string,
     action: () => void,
-    data?: any,
+    data?: { thumb?: string | null },
   ) => void;
 }
 
@@ -34,7 +34,7 @@ export function ConfirmModalProvider({ children }: { children: ReactNode }) {
     title: string,
     description: string,
     action: () => void,
-    data?: any,
+    data?: { thumb?: string | null },
   ) => {
     setConfirmModal({
       show: true,

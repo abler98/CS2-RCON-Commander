@@ -6,7 +6,7 @@
 import { useState, useCallback } from 'react';
 import type { ServerDetails } from '../types/server';
 import type { CVar } from '../types/cvars';
-import { sanitizeConfig } from '../lib/config';
+import { rconRequest, errorMessage } from '../lib/api';
 
 interface UseCvarsParams {
   config: ServerDetails;
@@ -23,29 +23,20 @@ export function useCvars({ config, addLog, executeAction }: UseCvarsParams) {
   const [cvars, setCvars] = useState<CVar[]>([]);
   const [rawCvars, setRawCvars] = useState('');
   const [showRawModal, setShowRawModal] = useState(false);
-  const [isLoadingCvars, setIsLoadingCvars] = useState(false);
+  const [isFetchingCvars, setIsFetchingCvars] = useState(false);
 
   const fetchCvars = useCallback(async () => {
-    setIsLoadingCvars(true);
-    const sanitized = sanitizeConfig(config);
+    setIsFetchingCvars(true);
     try {
-      const res = await fetch(`${window.location.origin}/api/rcon/cvars`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...sanitized,
-          password: btoa(unescape(encodeURIComponent(config.password))),
-        }),
-      });
-      const data = await res.json();
+      const data = await rconRequest('/api/rcon/cvars', config);
       if (data.success) {
         setCvars(data.cvars);
         setRawCvars(data.raw);
       }
-    } catch (err: any) {
-      addLog('error', `Directory Fault: ${err.message}`);
+    } catch (err) {
+      addLog('error', `Directory Fault: ${errorMessage(err)}`);
     } finally {
-      setIsLoadingCvars(false);
+      setIsFetchingCvars(false);
     }
   }, [config, addLog]);
 
@@ -63,7 +54,7 @@ export function useCvars({ config, addLog, executeAction }: UseCvarsParams) {
     rawCvars,
     showRawModal,
     setShowRawModal,
-    isLoadingCvars,
+    isFetchingCvars,
     fetchCvars,
     updateCvar,
   };

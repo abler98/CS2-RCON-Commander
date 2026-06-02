@@ -15,7 +15,8 @@ const StatusContext = createContext<StatusContextValue | null>(null);
 // RconProvider so it can read isConnected/config, and mounted above AppLayout so
 // serverInfo is shared by Header and the Dashboard/Players/GameModes/Maps tabs.
 export function StatusProvider({ children }: { children: ReactNode }) {
-  const { isConnected, config } = useRconContext();
+  const { connectionStatus, config } = useRconContext();
+  const isConnected = connectionStatus === 'connected';
   const status = useStatus({ isConnected, config });
   // Depend on the memoized fetchStatus directly, not the (unmemoized) status
   // object, so the poll interval isn't torn down and recreated every render.

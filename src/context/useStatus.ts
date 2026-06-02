@@ -4,8 +4,8 @@
  */
 
 import { useState, useCallback } from 'react';
-import type { ServerDetails } from '../types/server';
-import { sanitizeConfig } from '../lib/config';
+import type { ServerDetails, ServerInfo } from '../types/server';
+import { rconRequest } from '../lib/api';
 
 interface UseStatusParams {
   isConnected: boolean;
@@ -16,7 +16,7 @@ interface UseStatusParams {
 // and the in-flight flag. Wrapped by StatusProvider, which owns the 3s poll and
 // reads isConnected/config from the RCON core. Exposed via useStatusContext().
 export function useStatus({ isConnected, config }: UseStatusParams) {
-  const [serverInfo, setServerInfo] = useState<any>(null);
+  const [serverInfo, setServerInfo] = useState<ServerInfo | null>(null);
   const [isFetchingStatus, setIsFetchingStatus] = useState(false);
 
   const fetchStatus = useCallback(async () => {
@@ -24,17 +24,8 @@ export function useStatus({ isConnected, config }: UseStatusParams) {
       return;
     }
     setIsFetchingStatus(true);
-    const sanitized = sanitizeConfig(config);
     try {
-      const res = await fetch(`${window.location.origin}/api/rcon/status`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...sanitized,
-          password: btoa(unescape(encodeURIComponent(config.password))),
-        }),
-      });
-      const data = await res.json();
+      const data = await rconRequest('/api/rcon/status', config);
       if (data.success) {
         setServerInfo(data.status);
       }

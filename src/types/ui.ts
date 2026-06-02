@@ -9,5 +9,5 @@ export interface ConfirmModalState {
   title: string;
   description: string;
   action: () => void;
-  data?: any;
+  data?: { thumb?: string | null };
 }
