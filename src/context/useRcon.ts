@@ -59,7 +59,9 @@ export function useRcon() {
     setConsoleHistory((prev) => [...prev, { type, content, timestamp: new Date() }].slice(-100));
   }, []);
 
-  const executeAction = useCallback(async (action: string, value: string = '', target: string = '') => {
+  // Only ever wired to event handlers (Actions/Maps/GameModes/Players tabs) —
+  // never an effect dep or a memoized child's prop — so it's a plain function.
+  const executeAction = async (action: string, value: string = '', target: string = '') => {
     if (!isConnected) {
       return false;
     }
@@ -91,7 +93,7 @@ export function useRcon() {
       addLog('error', `Link Fault: ${err.message}`);
       return false;
     }
-  }, [isConnected, config, addLog]);
+  };
 
   const testConnection = useCallback(async () => {
     if (!config.host) {
@@ -144,8 +146,9 @@ export function useRcon() {
   // Core RCON command sender: logs the command to the console, runs it, and
   // logs the response. The console input/recall lifecycle lives in ConsoleTab,
   // which calls this with the typed command; every other caller passes an
-  // explicit command string.
-  const executeCommand = useCallback(async (cmd: string = ''): Promise<void> => {
+  // explicit command string. Only wired to event handlers and passed to useLogs
+  // (used there inside a handler, not an effect dep), so it's a plain function.
+  const executeCommand = async (cmd: string = ''): Promise<void> => {
     if (!cmd.trim() || isExecuting) {
       return;
     }
@@ -175,33 +178,37 @@ export function useRcon() {
     } finally {
       setIsExecuting(false);
     }
-  }, [isExecuting, config, addLog]);
+  };
 
   // Run an RCON command WITHOUT writing to the console history. Returns the raw
   // server response, or '' on failure. Body mirrors executeCommand exactly.
-  const runSilentCommand = useCallback(async (cmd: string): Promise<string> => {
-    const sanitized = sanitizeConfig(config);
-    try {
-      const res = await fetch(`${window.location.origin}/api/rcon/command`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...sanitized,
-          password: btoa(unescape(encodeURIComponent(config.password))),
-          command: cmd,
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        return data.response ?? '';
+  const runSilentCommand = useCallback(
+    async (cmd: string): Promise<string> => {
+      const sanitized = sanitizeConfig(config);
+      try {
+        const res = await fetch(`${window.location.origin}/api/rcon/command`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...sanitized,
+            password: btoa(unescape(encodeURIComponent(config.password))),
+            command: cmd,
+          }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          return data.response ?? '';
+        }
+        return '';
+      } catch {
+        return '';
       }
-      return '';
-    } catch {
-      return '';
-    }
-  }, [config]);
+    },
+    [config],
+  );
 
-  const resetConfig = useCallback(() => {
+  // Only wired to onClick (Header / ConnectionModal), so it's a plain function.
+  const resetConfig = () => {
     localStorage.removeItem('cs2_rcon_config');
     setConfig({ host: '', port: '27015', password: '' });
     setIsConnected(false);
@@ -211,7 +218,7 @@ export function useRcon() {
     setHasAutoConnectAttempted(false);
     setLogSignature(null);
     setLogServerAddr(null);
-  }, []);
+  };
 
   // Auto-connect once on load when a saved/env config is present and the user
   // hasn't edited it. Declared after testConnection so the memoized function can

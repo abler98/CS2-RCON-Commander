@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { ServerDetails } from '../types/server';
 import { MAP_LIST } from '../constants/maps';
 import { sanitizeConfig } from '../lib/config';
@@ -124,20 +124,23 @@ export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
     }
   }, [isConnected, fetchInstalledMaps, fetchWorkshopMaps]);
 
-  const defaultMapOptions =
-    serverMaps.length > 0
-      ? serverMaps
-          .filter(isValidServerMap)
-          .filter(
-            (m) =>
-              !workshopMaps.some(
-                (wm) =>
-                  wm.id?.toLowerCase() === (m.id || m.name)?.toLowerCase() ||
-                  wm.name?.toLowerCase() === (m.id || m.name)?.toLowerCase(),
-              ),
-          )
-          .map((m) => ({ ...m, type: 'default' as const, name: formatMapLabel(m.name || m.id) }))
-      : MAP_LIST.map((m) => ({ ...m, type: 'default' as const }));
+  const defaultMapOptions = useMemo(
+    () =>
+      serverMaps.length > 0
+        ? serverMaps
+            .filter(isValidServerMap)
+            .filter(
+              (m) =>
+                !workshopMaps.some(
+                  (wm) =>
+                    wm.id?.toLowerCase() === (m.id || m.name)?.toLowerCase() ||
+                    wm.name?.toLowerCase() === (m.id || m.name)?.toLowerCase(),
+                ),
+            )
+            .map((m) => ({ ...m, type: 'default' as const, name: formatMapLabel(m.name || m.id) }))
+        : MAP_LIST.map((m) => ({ ...m, type: 'default' as const })),
+    [serverMaps, workshopMaps],
+  );
 
   return {
     workshopMaps,

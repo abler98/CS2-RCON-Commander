@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Loader2, LayoutDashboard, Sliders, Search, RefreshCw } from 'lucide-react';
 import { buildMapList, thumbnailUrl } from '../../lib/map';
 import type { MapTagFilter } from '../../types/maps';
@@ -40,13 +40,17 @@ export default function MapsTab() {
   // switches, so there's no fetch on mount here — the manual refresh button
   // (syncMaps) re-syncs on demand.
 
-  const filtered = buildMapList({
-    defaultMapOptions,
-    workshopMaps,
-    mapSearch,
-    mapTagFilter,
-    mapSortOrder,
-  });
+  const filtered = useMemo(
+    () =>
+      buildMapList({
+        defaultMapOptions,
+        workshopMaps,
+        mapSearch,
+        mapTagFilter,
+        mapSortOrder,
+      }),
+    [defaultMapOptions, workshopMaps, mapSearch, mapTagFilter, mapSortOrder],
+  );
 
   // Confirm + apply a map change. The only difference between grid and list is
   // whether the confirmation warns about lost progress.

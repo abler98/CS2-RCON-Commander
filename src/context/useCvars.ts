@@ -49,12 +49,14 @@ export function useCvars({ config, addLog, executeAction }: UseCvarsParams) {
     }
   }, [config, addLog]);
 
-  const updateCvar = useCallback(async (name: string, value: string) => {
+  // Only wired to onBlur/onClick/onChange handlers (Cvars/Actions tabs), so it's
+  // a plain function with no dependency array to keep.
+  const updateCvar = async (name: string, value: string) => {
     const success = await executeAction('cvar', value, name);
     if (success) {
       setCvars((prev) => prev.map((c) => (c.name === name ? { ...c, value } : c)));
     }
-  }, [executeAction]);
+  };
 
   return {
     cvars,

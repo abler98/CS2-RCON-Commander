@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Terminal,
   Search,
@@ -22,10 +22,14 @@ export default function CvarsTab() {
   const [cvarSearch, setCvarSearch] = useState('');
   const [cvarPage, setCvarPage] = useState(1);
 
-  const filteredCvars = cvars.filter(
-    (c) =>
-      c.name.toLowerCase().includes(cvarSearch.toLowerCase()) ||
-      c.description.toLowerCase().includes(cvarSearch.toLowerCase()),
+  const filteredCvars = useMemo(
+    () =>
+      cvars.filter(
+        (c) =>
+          c.name.toLowerCase().includes(cvarSearch.toLowerCase()) ||
+          c.description.toLowerCase().includes(cvarSearch.toLowerCase()),
+      ),
+    [cvars, cvarSearch],
   );
 
   const paginatedCvars = filteredCvars.slice(
