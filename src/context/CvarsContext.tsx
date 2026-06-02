@@ -17,15 +17,17 @@ const CvarsContext = createContext<CvarsContextValue | null>(null);
 export function CvarsProvider({ children }: { children: ReactNode }) {
   const { isConnected, config, addLog, executeAction } = useRconContext();
   const cvarsApi = useCvars({ config, addLog, executeAction });
+  // Depend on the memoized fetchCvars directly, not the (unmemoized) api object.
+  const { fetchCvars } = cvarsApi;
 
   // Seed the cvar directory on connect, independent of whether the Cvars/Actions
   // tab is open. Replaces useCvarsAutoFetch (which fired on tab mount); the effect
   // only runs when isConnected flips true, so it seeds once per connection.
   useEffect(() => {
     if (isConnected) {
-      cvarsApi.fetchCvars();
+      fetchCvars();
     }
-  }, [isConnected]);
+  }, [isConnected, fetchCvars]);
 
   return <CvarsContext.Provider value={cvarsApi}>{children}</CvarsContext.Provider>;
 }

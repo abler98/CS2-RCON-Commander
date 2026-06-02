@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { ServerDetails } from '../types/server';
 import type { ConsoleEntry } from '../types/console';
 import { sanitizeConfig } from '../lib/config';
@@ -55,32 +55,11 @@ export function useRcon() {
     localStorage.setItem('cs2_rcon_config', JSON.stringify(config));
   }, [config]);
 
-  useEffect(() => {
-    if (
-      !isConnected &&
-      !isConnecting &&
-      !hasAutoConnectAttempted &&
-      !configEdited &&
-      config.host &&
-      config.password
-    ) {
-      setHasAutoConnectAttempted(true);
-      testConnection();
-    }
-  }, [
-    isConnected,
-    isConnecting,
-    hasAutoConnectAttempted,
-    configEdited,
-    config.host,
-    config.password,
-  ]);
-
-  const addLog = (type: 'command' | 'response' | 'error', content: string) => {
+  const addLog = useCallback((type: 'command' | 'response' | 'error', content: string) => {
     setConsoleHistory((prev) => [...prev, { type, content, timestamp: new Date() }].slice(-100));
-  };
+  }, []);
 
-  const executeAction = async (action: string, value: string = '', target: string = '') => {
+  const executeAction = useCallback(async (action: string, value: string = '', target: string = '') => {
     if (!isConnected) {
       return false;
     }
@@ -112,9 +91,9 @@ export function useRcon() {
       addLog('error', `Link Fault: ${err.message}`);
       return false;
     }
-  };
+  }, [isConnected, config, addLog]);
 
-  const testConnection = async () => {
+  const testConnection = useCallback(async () => {
     if (!config.host) {
       return;
     }
@@ -160,13 +139,13 @@ export function useRcon() {
     } finally {
       setIsConnecting(false);
     }
-  };
+  }, [config, addLog]);
 
   // Core RCON command sender: logs the command to the console, runs it, and
   // logs the response. The console input/recall lifecycle lives in ConsoleTab,
   // which calls this with the typed command; every other caller passes an
   // explicit command string.
-  const executeCommand = async (cmd: string = ''): Promise<void> => {
+  const executeCommand = useCallback(async (cmd: string = ''): Promise<void> => {
     if (!cmd.trim() || isExecuting) {
       return;
     }
@@ -196,11 +175,11 @@ export function useRcon() {
     } finally {
       setIsExecuting(false);
     }
-  };
+  }, [isExecuting, config, addLog]);
 
   // Run an RCON command WITHOUT writing to the console history. Returns the raw
   // server response, or '' on failure. Body mirrors executeCommand exactly.
-  const runSilentCommand = async (cmd: string): Promise<string> => {
+  const runSilentCommand = useCallback(async (cmd: string): Promise<string> => {
     const sanitized = sanitizeConfig(config);
     try {
       const res = await fetch(`${window.location.origin}/api/rcon/command`, {
@@ -220,9 +199,9 @@ export function useRcon() {
     } catch {
       return '';
     }
-  };
+  }, [config]);
 
-  const resetConfig = () => {
+  const resetConfig = useCallback(() => {
     localStorage.removeItem('cs2_rcon_config');
     setConfig({ host: '', port: '27015', password: '' });
     setIsConnected(false);
@@ -232,7 +211,32 @@ export function useRcon() {
     setHasAutoConnectAttempted(false);
     setLogSignature(null);
     setLogServerAddr(null);
-  };
+  }, []);
+
+  // Auto-connect once on load when a saved/env config is present and the user
+  // hasn't edited it. Declared after testConnection so the memoized function can
+  // be a proper dependency.
+  useEffect(() => {
+    if (
+      !isConnected &&
+      !isConnecting &&
+      !hasAutoConnectAttempted &&
+      !configEdited &&
+      config.host &&
+      config.password
+    ) {
+      setHasAutoConnectAttempted(true);
+      testConnection();
+    }
+  }, [
+    isConnected,
+    isConnecting,
+    hasAutoConnectAttempted,
+    configEdited,
+    config.host,
+    config.password,
+    testConnection,
+  ]);
 
   return {
     config,

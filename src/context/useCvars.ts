@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import type { ServerDetails } from '../types/server';
 import type { CVar } from '../types/cvars';
 import { sanitizeConfig } from '../lib/config';
@@ -25,7 +25,7 @@ export function useCvars({ config, addLog, executeAction }: UseCvarsParams) {
   const [showRawModal, setShowRawModal] = useState(false);
   const [isLoadingCvars, setIsLoadingCvars] = useState(false);
 
-  const fetchCvars = async () => {
+  const fetchCvars = useCallback(async () => {
     setIsLoadingCvars(true);
     const sanitized = sanitizeConfig(config);
     try {
@@ -47,14 +47,14 @@ export function useCvars({ config, addLog, executeAction }: UseCvarsParams) {
     } finally {
       setIsLoadingCvars(false);
     }
-  };
+  }, [config, addLog]);
 
-  const updateCvar = async (name: string, value: string) => {
+  const updateCvar = useCallback(async (name: string, value: string) => {
     const success = await executeAction('cvar', value, name);
     if (success) {
       setCvars((prev) => prev.map((c) => (c.name === name ? { ...c, value } : c)));
     }
-  };
+  }, [executeAction]);
 
   return {
     cvars,

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import type { ServerDetails } from '../types/server';
 import { sanitizeConfig } from '../lib/config';
 
@@ -19,7 +19,7 @@ export function useStatus({ isConnected, config }: UseStatusParams) {
   const [serverInfo, setServerInfo] = useState<any>(null);
   const [isFetchingStatus, setIsFetchingStatus] = useState(false);
 
-  const fetchStatus = async () => {
+  const fetchStatus = useCallback(async () => {
     if (!isConnected) {
       return;
     }
@@ -43,7 +43,7 @@ export function useStatus({ isConnected, config }: UseStatusParams) {
     } finally {
       setIsFetchingStatus(false);
     }
-  };
+  }, [isConnected, config]);
 
   return {
     serverInfo,

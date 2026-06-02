@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import type { LogLine, SseStatus } from '../types/logs';
 
 interface UseLogsParams {
@@ -155,8 +155,7 @@ export function useLogs({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isConnected, logSignature]);
+  }, [isConnected, logSignature, logIngestUrl, runSilentCommand]);
 
   // Auto-scroll to the newest log line (same approach as the Console tab).
   useEffect(() => {
@@ -164,17 +163,17 @@ export function useLogs({
   }, [logs]);
 
   // Forwarding is ON if our full ingest URL appears in logaddress_list_http output.
-  const checkLogForwarding = async (): Promise<void> => {
+  const checkLogForwarding = useCallback(async (): Promise<void> => {
     if (logSignature) {
       const response = await runSilentCommand('logaddress_list_http');
       setLogForwarding(response.includes(logIngestUrl));
     }
-  };
+  }, [logSignature, runSilentCommand, logIngestUrl]);
 
   // Toggle server-side forwarding. Add/del go through executeCommand (so they
   // show in the Console); the button is disabled while isExecuting so the guard
   // can't drop them. We re-list afterward to reconcile the true on/off state.
-  const toggleLogForwarding = async (): Promise<void> => {
+  const toggleLogForwarding = useCallback(async (): Promise<void> => {
     if (logForwardingBusy || isExecuting || !logSignature) {
       return;
     }
@@ -185,18 +184,27 @@ export function useLogs({
     } finally {
       setLogForwardingBusy(false);
     }
-  };
+  }, [
+    logForwardingBusy,
+    isExecuting,
+    logSignature,
+    logForwarding,
+    logsIngestDelCommand,
+    logsIngestCommand,
+    executeCommand,
+    checkLogForwarding,
+  ]);
 
   // Clear the displayed logs and any buffered-while-paused logs.
-  const clearLogs = () => {
+  const clearLogs = useCallback(() => {
     setLogs([]);
     logBufferRef.current = [];
     setPausedCount(0);
-  };
+  }, []);
 
   // Toggle the live view. Pausing freezes the list (logs keep collecting in the
   // buffer); resuming flushes the buffer into the view.
-  const toggleLogsPaused = () => {
+  const toggleLogsPaused = useCallback(() => {
     if (logsPausedRef.current) {
       logsPausedRef.current = false;
       setLogsPaused(false);
@@ -210,20 +218,20 @@ export function useLogs({
       logsPausedRef.current = true;
       setLogsPaused(true);
     }
-  };
+  }, []);
 
   // Change how many log lines are kept. Apply the new cap to the current view
   // and buffer right away (Infinity = unlimited, which never trims).
-  const handleLogLimitChange = (limit: number) => {
+  const handleLogLimitChange = useCallback((limit: number) => {
     logLimitRef.current = limit;
     setLogLimit(limit);
     setLogs((prev) => (prev.length > limit ? prev.slice(-limit) : prev));
     if (logBufferRef.current.length > limit) {
       logBufferRef.current.splice(0, logBufferRef.current.length - limit);
     }
-  };
+  }, []);
 
-  const copyIngestCommand = () => {
+  const copyIngestCommand = useCallback(() => {
     navigator.clipboard
       ?.writeText(logsIngestCommand)
       .then(() => {
@@ -231,7 +239,7 @@ export function useLogs({
         window.setTimeout(() => setCopiedIngest(false), 1500);
       })
       .catch(() => {});
-  };
+  }, [logsIngestCommand]);
 
   return {
     logs,

@@ -17,6 +17,9 @@ const StatusContext = createContext<StatusContextValue | null>(null);
 export function StatusProvider({ children }: { children: ReactNode }) {
   const { isConnected, config } = useRconContext();
   const status = useStatus({ isConnected, config });
+  // Depend on the memoized fetchStatus directly, not the (unmemoized) status
+  // object, so the poll interval isn't torn down and recreated every render.
+  const { fetchStatus } = status;
 
   // Kick off an immediate fetch on connect and refresh every 3s while connected.
   // Replaces the same effect that used to live in useRcon, and also
@@ -24,11 +27,11 @@ export function StatusProvider({ children }: { children: ReactNode }) {
   // fires as soon as isConnected flips true.
   useEffect(() => {
     if (isConnected) {
-      status.fetchStatus();
-      const interval = setInterval(status.fetchStatus, 3000);
+      fetchStatus();
+      const interval = setInterval(fetchStatus, 3000);
       return () => clearInterval(interval);
     }
-  }, [isConnected]);
+  }, [isConnected, fetchStatus]);
 
   return <StatusContext.Provider value={status}>{children}</StatusContext.Provider>;
 }

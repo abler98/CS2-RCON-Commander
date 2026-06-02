@@ -18,6 +18,8 @@ const MapsContext = createContext<MapsContextValue | null>(null);
 export function MapsProvider({ children }: { children: ReactNode }) {
   const { isConnected, config, addLog } = useRconContext();
   const maps = useMaps({ isConnected, config, addLog });
+  // Depend on the memoized syncMaps directly, not the (unmemoized) maps object.
+  const { syncMaps } = maps;
 
   // Seed the installed/workshop lists on connect, independent of whether the Maps
   // tab is open, so Header's current-map label resolves right away. Replaces the
@@ -25,9 +27,9 @@ export function MapsProvider({ children }: { children: ReactNode }) {
   // isConnected is already true, so no force flag is needed.
   useEffect(() => {
     if (isConnected) {
-      maps.syncMaps();
+      syncMaps();
     }
-  }, [isConnected]);
+  }, [isConnected, syncMaps]);
 
   return <MapsContext.Provider value={maps}>{children}</MapsContext.Provider>;
 }

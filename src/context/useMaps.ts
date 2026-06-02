@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { ServerDetails } from '../types/server';
 import type { MapTagFilter } from '../types/maps';
 import { MAP_LIST } from '../constants/maps';
@@ -55,7 +55,7 @@ export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
     fetchAvailableThumbnails();
   }, []);
 
-  const fetchWorkshopMaps = async () => {
+  const fetchWorkshopMaps = useCallback(async () => {
     if (!isConnected) {
       return;
     }
@@ -83,9 +83,9 @@ export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
       addLog('error', `Workshop maps fetch error: ${err.message}`);
       console.error('Failed to fetch workshop maps', err);
     }
-  };
+  }, [isConnected, config, addLog]);
 
-  const fetchInstalledMaps = async () => {
+  const fetchInstalledMaps = useCallback(async () => {
     if (!isConnected) {
       return;
     }
@@ -115,9 +115,9 @@ export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
       addLog('error', `Installed maps fetch error: ${err.message}`);
       console.error('Failed to fetch installed maps', err);
     }
-  };
+  }, [isConnected, config, addLog]);
 
-  const syncMaps = async () => {
+  const syncMaps = useCallback(async () => {
     if (!isConnected) {
       return;
     }
@@ -127,7 +127,7 @@ export function useMaps({ isConnected, config, addLog }: UseMapsParams) {
     } finally {
       setIsFetchingMaps(false);
     }
-  };
+  }, [isConnected, fetchInstalledMaps, fetchWorkshopMaps]);
 
   const defaultMapOptions =
     serverMaps.length > 0
